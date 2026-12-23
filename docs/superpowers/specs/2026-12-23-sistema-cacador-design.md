@@ -40,3 +40,16 @@ em janelas do "Sistema". Nome, textos e arte próprios: sem personagens ou logot
 - Já abre com missões de exemplo editáveis.
 - Regras de XP e datas separadas da interface, com testes automáticos.
 - Onde hospedar será decidido com o usuário na entrega.
+
+## Acréscimo pedido durante a construção: academia
+Pedido do usuário: aba de treinos com todos os exercícios e equipamentos possíveis, montador
+de treino, planos já montados e animações de como fazer cada exercício.
+
+- **Exercícios:** base aberta free-exercise-db (Unlicense) com tradução exercicios-bd-ptbr (CC0),
+  filtros por nome, equipamento, músculo e tipo. O que faltar, o usuário cria.
+- **Animação:** a base traz duas fotos por exercício (início e fim); o app alterna entre elas.
+- **Treinos:** montar, reordenar, definir séries e repetições; um treino por dia rende XP.
+- **Planos prontos:** copiados para "Meus treinos", onde podem ser editados.
+- **XP (decisão minha):** 15 por exercício e 50 ao concluir. Força, ou Agilidade para cardio,
+  alongamento e saltos.
+- **Fotos sem internet:** guardadas ao serem vistas e ao salvar um treino.

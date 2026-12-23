@@ -1,4 +1,5 @@
 import * as core from './core.js';
+import { createGym } from './gym.js';
 import { createStore, exportText, parseBackup } from './store.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -74,6 +75,8 @@ const views = {
     ${questList('semanal', 'Nenhuma missão semanal.')}
     <button class="btn main wide" data-act="edit-quest">Nova missão</button>`,
 
+  treinos: () => gym.html(),
+
   masmorras: () => `<h1>Masmorras</h1><p class="dim" style="margin:4px 0 16px">Desafios maiores. Conclua todas as etapas para ganhar +${core.CLEAR_XP} XP de bônus.</p>
     ${state.dungeons.map((d) => {
       const v = core.dungeonView(state, d, today);
@@ -111,8 +114,9 @@ function render() {
   $('#view').innerHTML = (notice ? `<p class="notice" role="alert">${esc(notice)}</p>` : '') + views[tab]();
   document.querySelectorAll('nav button').forEach((b) =>
     (b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-  if (focus.act && focus.id) {
-    [...$('#view').querySelectorAll(`[data-act="${focus.act}"]`)]
+  const kind = focus.act ? 'act' : 'gym';
+  if (focus[kind] && focus.id) {
+    [...$('#view').querySelectorAll(`[data-${kind}="${focus[kind]}"]`)]
       .find((b) => b.dataset.id === focus.id && b.dataset.dungeon === focus.dungeon)?.focus({ preventScroll: true });
   }
   tick();
@@ -216,6 +220,8 @@ function dungeonForm(id) {
   }, d && (() => core.removeDungeon(state, d.id)));
 }
 
+const gym = createGym({ getState: () => state, getToday: () => today, commit, render, openForm, text, options, esc, $ });
+
 // ---- Backup ----
 async function exportBackup() {
   const next = { ...state, lastBackup: today };
@@ -278,10 +284,13 @@ document.addEventListener('click', (e) => {
   tick(); // garante o dia certo antes de registrar qualquer coisa
   if (b.dataset.tab) {
     tab = b.dataset.tab;
+    if (tab === 'treinos') gym.start();
     render();
     window.scrollTo(0, 0);
-  } else if (b.dataset.act) actions[b.dataset.act](b);
+  } else if (b.dataset.gym) gym.act(b);
+  else if (b.dataset.act) actions[b.dataset.act](b);
 });
+$('#view').addEventListener('input', gym.onInput);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 window.addEventListener('storage', () => { ({ state, notice } = store.load()); render(); });
 

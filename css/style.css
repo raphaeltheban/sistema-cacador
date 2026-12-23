@@ -99,3 +99,44 @@ dialog input, dialog select { width: 100%; min-width: 0; min-height: 48px; paddi
 #system[open] { animation: open .28s ease-out; }
 @keyframes open { from { transform: scaleY(.05); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Academia */
+nav button { min-width: 0; padding: 0 4px; font-size: 17px; }
+.ok { color: var(--done); }
+.seg { display: flex; margin-bottom: 16px; border: 1.5px solid var(--line); }
+.seg button { flex: 1 1 auto; min-height: 46px; padding: 0 6px; font-weight: 700; color: var(--dim); }
+.seg button[aria-pressed=true] { background: #1c62c4; color: var(--text); }
+.card { display: block; width: 100%; text-align: left; }
+.filters { margin-bottom: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+main input, main select { width: 100%; min-width: 0; min-height: 48px; padding: 8px 12px; background: #0e1c42; border: 1.5px solid var(--line); border-radius: 0; }
+.exrow, .exdo { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #1a2f62; }
+.exdo { border: 0; border-top: 1px solid #1a2f62; }
+.exinfo { flex: 1; min-width: 0; min-height: 68px; display: flex; align-items: center; gap: 12px; text-align: left; padding: 8px 0; }
+.exinfo > :last-child { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.exinfo small { display: block; font-size: 16px; margin-top: 2px; }
+.dose { color: var(--glow); font-weight: 700; }
+/* O arquivo tem as duas fotos lado a lado; a miniatura mostra a segunda. */
+.thumb { flex: 0 0 66px; width: 66px; height: 44px; object-fit: cover; object-position: right; background: #16264f; }
+.check.mark { flex: 0 0 56px; min-height: 68px; display: grid; grid-template-columns: 1fr; place-items: center; padding: 0; }
+.pick { flex: 0 0 48px; font-size: 24px; padding: 0; }
+.pick[aria-pressed=true] { background: var(--done); border-color: var(--done); color: var(--bg); }
+.pickbar { position: sticky; top: env(safe-area-inset-top); z-index: 4; display: flex; justify-content: space-between; align-items: center; padding: 10px 0; margin-bottom: 8px; background: var(--bg); }
+.field { display: grid; gap: 4px; color: var(--dim); margin: 12px 0; }
+.controls { display: flex; gap: 8px; margin-top: 8px; }
+.controls label { flex: 1; color: var(--dim); }
+.controls label:first-child { flex: 0 0 84px; }
+.controls .btn { flex: 1; }
+.controls .btn:disabled { opacity: .4; }
+details { border-top: 1px solid #1a2f62; }
+summary { min-height: 44px; padding: 9px 0; cursor: pointer; font-weight: 700; }
+ul, ol { padding-left: 22px; display: grid; gap: 6px; padding-bottom: 10px; }
+.anim { position: relative; aspect-ratio: 3 / 2; background: #16264f; overflow: hidden; }
+.anim div { position: absolute; inset: 0; background-size: 200% 100%; background-position: 0 0; }
+.anim div:last-child { background-position: 100% 0; animation: rep 2.4s ease-in-out infinite; }
+@keyframes rep { 0%, 30% { opacity: 0; } 50%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .anim { aspect-ratio: 3 / 4; }
+  .anim div { inset: 0 0 50%; }
+  .anim div:last-child { inset: 50% 0 0; }
+}

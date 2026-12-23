@@ -1,5 +1,5 @@
 // Gravação no aparelho, com cópia anterior de segurança e backup em arquivo.
-import { ATTRS, DIFFS, newState } from './core.js';
+import { ATTRS, DIFFS, EQUIPS, TYPES, newState } from './core.js';
 
 export const KEY = 'sistema-cacador';
 const PREV = `${KEY}-anterior`;
@@ -17,6 +17,12 @@ function isValid(s) {
     && Array.isArray(s.dungeons) && s.dungeons.every((d) => isObj(d) && isText(d.id) && isText(d.title)
       && Number.isInteger(d.run) && Array.isArray(d.steps)
       && d.steps.every((e) => isObj(e) && isText(e.id) && isText(e.title) && isAttr(e.attr)))
+    && Array.isArray(s.workouts) && s.workouts.every((w) => isObj(w) && isText(w.id) && isText(w.title)
+      && Array.isArray(w.items) && w.items.every((i) => isObj(i) && isText(i.ex)
+        && Number.isInteger(i.sets) && i.sets > 0 && isText(i.reps)))
+    && Array.isArray(s.customs) && s.customs.every((x) => isObj(x) && isText(x.id) && isText(x.name)
+      && Object.hasOwn(EQUIPS, x.equip) && Object.hasOwn(TYPES, x.type)
+      && [x.muscles, x.also, x.steps].every((l) => Array.isArray(l) && l.every(isText)))
     && isObj(s.log) && Object.values(s.log).every((e) => isObj(e)
       && Number.isFinite(e.xp) && e.xp >= 0 && isAttr(e.attr) && isDay(e.on));
 }
