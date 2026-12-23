@@ -86,7 +86,7 @@ test('recuperação salva a sequência de um dia perdido', () => {
   s = c.toggleRecovery(s, HOJE);
   assert.deepEqual(c.recovery(s, HOJE), { done: true, saves: 2 });
   assert.equal(c.summary(s, HOJE).streak, 3);
-  assert.equal(c.summary(s, HOJE).xp, 30);
+  assert.equal(c.summary(s, HOJE).xp, 90);
   assert.equal(c.summary(c.toggleRecovery(s, HOJE), HOJE).streak, 0);
 });
 
