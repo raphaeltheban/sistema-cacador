@@ -3,9 +3,10 @@ import * as core from './core.js';
 import * as stats from './stats.js';
 import { exportText } from './store.js';
 import { setSound } from './fx.js';
-import { $, ATTR_ORDER, esc, icon, longDay, num, options, plural, radar, shortDay } from './ui.js';
+import { $, ATTR_ORDER, emblem, esc, icon, longDay, num, options, plural, radar, shortDay } from './ui.js';
 import { hero } from './home.js';
 
+const VERSION = '2.1';
 const SECTIONS = { perfil: 'Perfil', historico: 'Histórico', conquistas: 'Conquistas' };
 const HOW = { FOR: 'Treinos de força', AGI: 'Cardio, saltos e alongamento', DIS: 'Rotina da casa', VIT: 'Cuidado com o espaço' };
 
@@ -18,6 +19,9 @@ export function createStatus(ctx, gym) {
     return `${hero(ctx.state, ctx.today)}
       <div class="section"><div><h2>Atributos</h2><p class="dim">Sobem 1 ponto a cada 100 XP</p></div><span class="num dim">${num(s.xp)} XP</span></div>
       <div class="attrs">${radar(s.attrs)}<ul>${ATTR_ORDER.map((k) => `<li>${icon(k)}<span>${core.ATTRS[k]}<small>${HOW[k]}</small></span><b class="num">${s.attrs[k]}</b></li>`).join('')}</ul></div>
+      <div class="section"><div><h2>Ranks</h2><p class="dim">Cada rank muda a cor do Sistema. Toque para ver.</p></div></div>
+      <div class="ranks">${[...core.RANKS].reverse().map(([rank, level]) => `<button data-act="rank" data-id="${rank}" data-rank="${rank}" class="${rank === s.rank ? 'now' : ''}">
+        ${emblem(rank)}<b>Nível ${level}</b><small>${rank === s.rank ? 'Seu rank' : s.level >= level ? 'Conquistado' : `Faltam ${level - s.level}`}</small></button>`).join('')}</div>
       <button class="btn wide" data-act="settings">${icon('sliders')}Ajustes e backup</button>`;
   }
 
@@ -66,7 +70,8 @@ export function createStatus(ctx, gym) {
       <label class="switch"><input type="checkbox" name="sound" ${state.prefs.sound ? 'checked' : ''}><span>Sons</span></label>
       <div><b>Backup</b><p class="dim">Seu progresso fica só neste aparelho. ${last}</p></div>
       <div class="pair"><button type="button" class="btn small" data-act="export">Exportar</button>
-      <button type="button" class="btn small" data-act="import">Importar</button></div>`,
+      <button type="button" class="btn small" data-act="import">Importar</button></div>
+      <p class="dim">Versão ${VERSION}</p>`,
     (data, form) => {
       const name = ctx.field(form, 'name');
       if (!name) return null;
@@ -104,6 +109,7 @@ export function createStatus(ctx, gym) {
       ${{ perfil: profile, historico: history, conquistas: badges }[section]()}`,
     actions: {
       'status-section': (b) => { section = b.dataset.id; ctx.render({ enter: true }); },
+      rank: (b) => ctx.previewRank(b.dataset.id),
       settings, export: exportBackup,
       import: () => { $('#form').close(); $('#file').click(); },
       week: (b) => { week = Number(b.dataset.id); ctx.render(); },

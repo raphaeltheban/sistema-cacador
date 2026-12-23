@@ -39,12 +39,17 @@ export const icon = (name) => `<svg class="icon ${name === 'more' ? 'dots' : ''}
 export const attrTag = (attr) => `<span class="attr">${icon(attr)}${ATTRS[attr]}</span>`;
 
 const HEX = '60,6 107,33 107,87 60,114 13,87 13,33';
-export const emblem = (rank) => `<svg class="emblem" viewBox="0 0 120 120" role="img" aria-label="Rank ${rank}">
-  <defs><linearGradient id="em" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".5"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".06"/></linearGradient></defs>
+// Cada emblema tem seu próprio degradê; um id repetido pegaria a cor de outro.
+let emblems = 0;
+export function emblem(rank) {
+  const id = `em-${emblems += 1}`;
+  return `<svg class="emblem" viewBox="0 0 120 120" role="img" aria-label="Rank ${rank}">
+  <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".5"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".06"/></linearGradient></defs>
   <polygon points="${HEX}" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".45"/>
-  <polygon points="${HEX}" fill="url(#em)" stroke="var(--accent)" stroke-width="3" transform="translate(9.6 9.6) scale(.84)"/>
+  <polygon points="${HEX}" fill="url(#${id})" stroke="var(--accent)" stroke-width="3" transform="translate(9.6 9.6) scale(.84)"/>
   <path d="M60 0v11M60 109v11M7 30l9 5M113 30l-9 5M7 90l9-5M113 90l-9-5" stroke="var(--accent)" stroke-width="2.5"/>
   <text x="60" y="78" text-anchor="middle">${rank}</text></svg>`;
+}
 
 // Radar dos quatro atributos; os números ficam ao lado, em texto.
 export function radar(attrs) {

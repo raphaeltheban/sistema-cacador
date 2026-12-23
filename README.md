@@ -4,7 +4,7 @@ App pessoal que transforma treinos e afazeres de casa em missões de RPG. Funcio
 pode ser instalado na tela inicial e abre sem internet. Não tem dependências nem etapa de build.
 
 - **Abrir no computador:** `python3 -m http.server` nesta pasta e acesse `http://localhost:8000`.
-- **Publicar:** qualquer hospedagem de arquivos com HTTPS. A cada mudança, troque a versão em `sw.js`.
+- **Publicar:** qualquer hospedagem de arquivos com HTTPS. A cada mudança, troque a versão em `sw.js`, `js/status.js` e `package.json`, e anote em `VERSOES.md`.
 - **Testes:** `npm test` (regras) e `npm run test:ui` (telas, precisa do Playwright).
 - **Dados:** ficam só no aparelho. Faça backup na aba Status.
 

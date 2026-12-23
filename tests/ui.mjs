@@ -282,6 +282,36 @@ await step('abre sem internet com o progresso e as animações do treino', async
   await page.waitForFunction(() => document.querySelector('img.thumb')?.naturalWidth === 960);
 });
 
+await step('subir de rank anima, troca o tema inteiro e a prévia volta sozinha', async () => {
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage['sistema-cacador']);
+    const xp = Object.values(s.log).reduce((t, e) => t + e.xp, 0);
+    s.log['d:2026-12-01|x'] = { xp: 1799 - xp, attr: 'FOR', on: '2026-12-01', title: 'x' };
+    localStorage['sistema-cacador'] = JSON.stringify(s);
+  });
+  await page.reload();
+  const blue = await bg();
+  await page.locator('.check[aria-pressed=false]').first().click();
+  await page.locator('#wave').waitFor();
+  await page.locator('#system[open]', { hasText: 'rank D' }).waitFor();
+  assert.equal(await page.locator('#wave').count(), 0);
+  await shot('rank-d');
+  await dismiss();
+  const teal = await bg();
+  assert.notEqual(teal, blue);
+  await go('Status');
+  await page.locator('.ranks [data-id=S]').click();
+  assert.notEqual(await bg(), teal);
+  await shot('previa');
+  await page.clock.runFor(4000);
+  assert.equal(await bg(), teal);
+  await page.locator('.ranks [data-id=S]').click();
+  await go('Missões');
+  assert.equal(await bg(), teal);
+  await noSideScroll();
+});
+
 await step('nenhum erro de JavaScript', async () => assert.deepEqual(errors, []));
 await browser.close();
 server.close();

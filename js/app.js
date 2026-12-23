@@ -2,7 +2,7 @@ import * as core from './core.js';
 import { achievements } from './stats.js';
 import { createStore, parseBackup } from './store.js';
 import * as fx from './fx.js';
-import { $, esc, icon, plural } from './ui.js';
+import { $, emblem, esc, icon, plural } from './ui.js';
 import { createHome } from './home.js';
 import { createGym } from './gym.js';
 import { createSession } from './session.js';
@@ -17,6 +17,8 @@ let { state, notice, fresh } = store.load();
 let today = core.dayKey(new Date());
 let tab = 'missoes';
 let toastTimer = 0;
+let previewTimer = 0;
+let waving = false;
 
 // ---- Estado ----
 function quiet(next) {
@@ -38,7 +40,7 @@ function commit(next, { undo } = {}) {
   const won = achievements(state, today).filter((a) => a.done && !had.has(a.id));
   if (now.level > was.level) {
     fx.play('level');
-    if (now.rank !== was.rank) say('Rank elevado', `Você agora é um caçador de rank ${now.rank}.`);
+    if (now.rank !== was.rank) rankUp(was.rank, now.rank);
     else say('Nível elevado', `Você alcançou o nível ${now.level}.`);
   }
   if (undo) toast(undo, 'Desfazer', () => { quiet(before); render(); });
@@ -46,11 +48,41 @@ function commit(next, { undo } = {}) {
   if (won.length) {
     const cheer = () => toast(`Conquista: ${won.map((a) => a.title).join(', ')}`);
     // Outra janela pode abrir em seguida; o aviso espera todas fecharem.
-    setTimeout(() => { if ($('#system').open) cheers.push(cheer); else if (!undo) cheer(); });
+    setTimeout(() => { if ($('#system').open || waving) cheers.push(cheer); else if (!undo) cheer(); });
   }
 }
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Tema do rank ----
+function paint(rank) {
+  document.documentElement.dataset.rank = rank;
+  $('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
+}
+
+function rankUp(from, to) {
+  say('Rank elevado', `<div class="rankup">${emblem(to)}<p>Você agora é um caçador de rank ${to}. O Sistema assumiu a sua nova cor.</p></div>`, true, !calm());
+  if (calm()) return;
+  paint(from);
+  const wave = document.createElement('div');
+  wave.id = 'wave';
+  wave.dataset.rank = to;
+  document.body.append(wave);
+  setTimeout(() => paint(core.summary(state, today).rank), 550);
+  setTimeout(() => { wave.remove(); waving = false; say(...waiting.shift()); }, 1100);
+}
+
+function previewRank(rank) {
+  const { rank: mine } = core.summary(state, today);
+  paint(rank);
+  clearTimeout(previewTimer);
+  if (rank === mine) {
+    hideToast();
+    return;
+  }
+  toast(`Prévia do rank ${rank}`);
+  previewTimer = setTimeout(() => paint(core.summary(state, today).rank), 3500);
+}
 
 // ---- Avisos ----
 function toast(text, label, action) {
@@ -65,9 +97,10 @@ const hideToast = () => $('#toast').classList.remove('on');
 
 const waiting = [];
 const cheers = [];
-function say(title, html, safe = false) {
+function say(title, html, safe = false, wave = false) {
+  waving ||= wave;
   const d = $('#system');
-  if (d.open) {
+  if (d.open || waving) {
     waiting.push([title, html, safe]);
     return;
   }
@@ -113,7 +146,7 @@ function field(form, name) {
 // ---- Telas ----
 const ctx = {
   get state() { return state; }, get today() { return today; },
-  commit, quiet, render, toast, say, openForm, field, play: fx.play,
+  commit, quiet, render, toast, say, openForm, field, previewRank, play: fx.play,
   setNotice: (n) => { notice = n; },
   go(next) { tab = next; views[tab].enter?.(); render({ enter: true }); },
 };
@@ -127,7 +160,8 @@ const actions = Object.assign({ close: (b) => b.closest('dialog').close(), tab: 
 function render({ enter } = {}) {
   const mark = document.activeElement?.closest?.('#view') ? JSON.stringify(document.activeElement.dataset) : null;
   const view = $('#view');
-  document.documentElement.dataset.rank = core.summary(state, today).rank;
+  clearTimeout(previewTimer);
+  if (!waving) paint(core.summary(state, today).rank);
   view.innerHTML = (notice ? `<p class="notice" role="alert">${esc(notice)}</p>` : '') + views[tab].html();
   if (enter) {
     window.scrollTo(0, 0);
