@@ -1,9 +1,9 @@
 // Guarda o app no aparelho para abrir sem internet. Ao publicar mudanças, troque a versão.
 const PREFIX = 'cacador-';
-const CACHE = `${PREFIX}v1`;
+const CACHE = `${PREFIX}v2`;
 const PHOTOS = `${PREFIX}fotos`; // animações já vistas ou usadas em treinos
 const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/core.js', 'js/store.js',
-  'js/gym.js', 'js/plans.js', 'data/exercises.json',
+  'js/gym.js', 'js/plans.js', 'js/ui.js', 'js/fx.js', 'js/home.js', 'js/dungeons.js', 'js/session.js', 'js/status.js', 'js/stats.js', 'data/exercises.json',
   'fonts/rajdhani-latin-500-normal.woff2', 'fonts/rajdhani-latin-700-normal.woff2',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

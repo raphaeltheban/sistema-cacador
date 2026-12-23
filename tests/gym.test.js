@@ -8,7 +8,7 @@ import { exportText, parseBackup } from '../js/store.js';
 const HOJE = '2026-12-23';
 const lib = JSON.parse(readFileSync(new URL('../data/exercises.json', import.meta.url)));
 const ids = new Set(lib.map((x) => x.id));
-const treino = { id: 't1', title: 'Peito', items: [
+const treino = { id: 't1', title: 'Peito', days: [], items: [
   { ex: 'Pushups', sets: 3, reps: '10' }, { ex: 'Rope_Jumping', sets: 1, reps: '5 min' }] };
 const start = () => c.saveWorkout(c.newState(), treino, HOJE);
 
@@ -49,23 +49,6 @@ test('usar um plano copia os treinos uma vez só', () => {
   s = c.addPlan(s, PLANS[0], HOJE);
   assert.equal(s.workouts.length, PLANS[0].workouts.length);
   assert.equal(new Set(s.workouts.map((w) => w.id)).size, s.workouts.length);
-});
-
-test('exercícios somam 15 XP e o treino completo soma 50 de bônus, sem duplicar', () => {
-  let s = c.toggleExercise(start(), 't1', 'Pushups', 'forca', HOJE);
-  assert.equal(c.summary(s, HOJE).xp, 15);
-  s = c.toggleExercise(s, 't1', 'Rope_Jumping', 'cardio', HOJE);
-  assert.equal(c.summary(s, HOJE).xp, 80);
-  assert.equal(c.workoutView(s, treino, HOJE).cleared, true);
-  s = c.toggleExercise(s, 't1', 'Rope_Jumping', 'cardio', HOJE);
-  assert.equal(c.summary(s, HOJE).xp, 15);
-  assert.equal(c.summary(s, HOJE).streak, 1);
-});
-
-test('treino reinicia no dia seguinte e o XP fica', () => {
-  const s = c.toggleExercise(start(), 't1', 'Pushups', 'forca', HOJE);
-  assert.equal(c.workoutView(s, treino, '2026-12-24').doneCount, 0);
-  assert.equal(c.summary(s, '2026-12-24').xp, 15);
 });
 
 test('cardio e alongamento sobem Agilidade; força sobe Força', () => {

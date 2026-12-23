@@ -29,6 +29,7 @@ export function shiftDay(key, n) {
   d.setDate(d.getDate() + n);
   return dayKey(d);
 }
+export const weekday = (key) => parse(key).getDay();
 export const weekKey = (key) => shiftDay(key, -((parse(key).getDay() + 6) % 7));
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -55,6 +56,10 @@ export function newState() {
     ],
     workouts: [],
     customs: [],
+    sessions: [],
+    active: null,
+    title: null,
+    prefs: { sound: true, rest: 90 },
     log: {},
     lastBackup: null,
   };
@@ -70,12 +75,13 @@ function toggleEntry(state, key, entry) {
 const questKey = (q, today) =>
   q.freq === 'semanal' ? `w:${weekKey(today)}|${q.id}` : `d:${today}|${q.id}`;
 
+export const isDue = (q, today) => q.freq !== 'dias' || q.days.includes(weekday(today));
 export const isDone = (state, quest, today) => Boolean(state.log[questKey(quest, today)]);
 
 export function toggleQuest(state, id, today) {
   const q = state.quests.find((x) => x.id === id);
   if (!q) return state;
-  return toggleEntry(state, questKey(q, today), { xp: DIFFS[q.diff], attr: q.attr, on: today });
+  return toggleEntry(state, questKey(q, today), { xp: DIFFS[q.diff], attr: q.attr, on: today, title: q.title });
 }
 
 const upsert = (list, item) =>
@@ -84,6 +90,17 @@ const without = (list, id) => list.filter((x) => x.id !== id);
 
 export const saveQuest = (state, quest) => ({ ...state, quests: upsert(state.quests, quest) });
 export const removeQuest = (state, id) => ({ ...state, quests: without(state.quests, id) });
+
+const group = (q) => (q.freq === 'semanal' ? 'semana' : 'dia');
+export function moveQuest(state, id, step) {
+  const from = state.quests.findIndex((q) => q.id === id);
+  let to = from + step;
+  while (state.quests[to] && group(state.quests[to]) !== group(state.quests[from])) to += step;
+  if (from < 0 || !state.quests[to]) return state;
+  const quests = [...state.quests];
+  [quests[from], quests[to]] = [quests[to], quests[from]];
+  return { ...state, quests };
+}
 
 // ---- Masmorras ----
 const stepKey = (d, stepId) => `m:${d.id}:${d.run}|${stepId}`;
@@ -95,13 +112,13 @@ function syncBonus(state, keys, key, entry) {
   return all === Boolean(state.log[key]) ? state : toggleEntry(state, key, entry);
 }
 const syncDungeon = (state, d, today) => syncBonus(state, d.steps.map((s) => stepKey(d, s.id)), bonusKey(d),
-  { xp: CLEAR_XP, attr: d.steps[0]?.attr ?? 'DIS', on: today });
+  { xp: CLEAR_XP, attr: d.steps[0]?.attr ?? 'DIS', on: today, title: `${d.title} concluída` });
 
 export function toggleStep(state, dungeonId, stepId, today) {
   const d = state.dungeons.find((x) => x.id === dungeonId);
   const s = d?.steps.find((x) => x.id === stepId);
   if (!s) return state;
-  const next = toggleEntry(state, stepKey(d, stepId), { xp: STEP_XP, attr: s.attr, on: today });
+  const next = toggleEntry(state, stepKey(d, stepId), { xp: STEP_XP, attr: s.attr, on: today, title: s.title });
   return syncDungeon(next, d, today);
 }
 
@@ -127,42 +144,118 @@ export const saveDungeon = (state, dungeon, today = dayKey(new Date())) =>
 export const removeDungeon = (state, id) => ({ ...state, dungeons: without(state.dungeons, id) });
 
 // ---- Academia ----
-const exKey = (w, ex, today) => `t:${today}:${w.id}|${ex}`;
-const workoutBonusKey = (w, today) => `t:${today}:${w.id}#bonus`;
-const syncWorkout = (state, w, today) => syncBonus(state, w.items.map((i) => exKey(w, i.ex, today)),
-  workoutBonusKey(w, today), { xp: WORKOUT_XP, attr: 'FOR', on: today });
-
-export function toggleExercise(state, workoutId, ex, type, today) {
-  const w = state.workouts.find((x) => x.id === workoutId);
-  if (!w?.items.some((i) => i.ex === ex)) return state;
-  return syncWorkout(toggleEntry(state, exKey(w, ex, today), { xp: EXERCISE_XP, attr: attrFor(type), on: today }), w, today);
-}
+const exKey = (workoutId, ex, on) => `t:${on}:${workoutId}|${ex}`;
+const workoutBonusKey = (workoutId, on) => `t:${on}:${workoutId}#bonus`;
 
 export function workoutView(state, w, today) {
-  const items = w.items.map((i) => ({ ...i, done: Boolean(state.log[exKey(w, i.ex, today)]) }));
-  return { items, doneCount: items.filter((i) => i.done).length, cleared: Boolean(state.log[workoutBonusKey(w, today)]) };
+  const doneCount = w.items.filter((i) => state.log[exKey(w.id, i.ex, today)]).length;
+  return { doneCount, cleared: Boolean(state.log[workoutBonusKey(w.id, today)]) };
 }
 
-export const saveWorkout = (state, w, today) =>
-  syncWorkout({ ...state, workouts: upsert(state.workouts, w) }, w, today);
+export const saveWorkout = (state, w) => ({ ...state, workouts: upsert(state.workouts, w) });
 export const removeWorkout = (state, id) => ({ ...state, workouts: without(state.workouts, id) });
+
+// Séries da última vez em que o exercício foi feito.
+export function lastSets(state, ex) {
+  for (let i = state.sessions.length - 1; i >= 0; i--) {
+    const sets = state.sessions[i].items.find((x) => x.ex === ex)?.sets.filter((x) => x.done);
+    if (sets?.length) return sets;
+  }
+  return [];
+}
+
+// Um treino por dia: começar de novo reabre o que já foi feito hoje.
+export function startSession(state, workoutId, lookup, today, now) {
+  const w = state.workouts.find((x) => x.id === workoutId);
+  if (!w?.items.length || state.active) return state;
+  const done = state.sessions.find((x) => x.workout === workoutId && x.on === today);
+  if (done) {
+    return { ...state, sessions: state.sessions.filter((x) => x !== done), active: { ...done, end: null } };
+  }
+  const items = w.items.map((i) => {
+    const { name, type } = lookup(i.ex);
+    const last = lastSets(state, i.ex);
+    const only = /^\d+$/.test(i.reps) ? Number(i.reps) : null;
+    const already = Boolean(state.log[exKey(w.id, i.ex, today)]);
+    return { ex: i.ex, name, type, target: i.reps, sets: Array.from({ length: i.sets }, (_, n) => {
+      const before = last[n] ?? last.at(-1);
+      return { kg: before?.kg ?? null, reps: before?.reps ?? only, done: already };
+    }) };
+  });
+  return { ...state, active: { id: newId(), workout: w.id, title: w.title, on: today, start: now, end: null, items } };
+}
+
+function syncSession(state) {
+  const a = state.active;
+  const log = { ...state.log };
+  let complete = true;
+  for (const i of a.items) {
+    const key = exKey(a.workout, i.ex, a.on);
+    if (!i.sets.every((x) => x.done)) {
+      complete = false;
+      delete log[key];
+    } else log[key] ??= { xp: EXERCISE_XP, attr: attrFor(i.type), on: a.on, title: i.name };
+  }
+  const bonus = workoutBonusKey(a.workout, a.on);
+  if (!complete) delete log[bonus];
+  else log[bonus] ??= { xp: WORKOUT_XP, attr: attrFor(a.items[0].type), on: a.on, title: `${a.title} concluído` };
+  return { ...state, log };
+}
+
+const editSets = (state, i, fn) => ({ ...state, active: { ...state.active,
+  items: state.active.items.map((x, n) => (n === i ? { ...x, sets: fn(x.sets) } : x)) } });
+
+export const patchSet = (state, i, n, patch) =>
+  editSets(state, i, (sets) => sets.map((x, k) => (k === n ? { ...x, ...patch } : x)));
+
+export function toggleSet(state, i, n) {
+  return syncSession(editSets(state, i, (sets) => {
+    const { kg, reps, done } = sets[n];
+    return sets.map((x, k) => {
+      if (k === n) return { ...x, done: !done };
+      if (k === n + 1 && !done && !x.done && x.kg === null) return { ...x, kg, reps: kg === null ? x.reps : reps };
+      return x;
+    });
+  }));
+}
+export const addSet = (state, i) =>
+  syncSession(editSets(state, i, (sets) => (sets.length < 20 ? [...sets, { ...sets.at(-1), done: false }] : sets)));
+export const dropSet = (state, i) =>
+  syncSession(editSets(state, i, (sets) => (sets.length > 1 ? sets.slice(0, -1) : sets)));
+
+export function finishSession(state, now) {
+  const a = state.active;
+  if (!a) return state;
+  const any = a.items.some((i) => i.sets.some((x) => x.done));
+  return { ...state, active: null, sessions: any ? [...state.sessions, { ...a, end: now }] : state.sessions };
+}
+
+export function discardSession(state) {
+  const a = state.active;
+  if (!a) return state;
+  const log = { ...state.log };
+  for (const i of a.items) delete log[exKey(a.workout, i.ex, a.on)];
+  delete log[workoutBonusKey(a.workout, a.on)];
+  return { ...state, active: null, log };
+}
 
 const planWorkoutId = (plan, i) => `${plan.id}-${i}`;
 export const hasPlan = (state, plan) =>
   plan.workouts.every((_, i) => state.workouts.some((w) => w.id === planWorkoutId(plan, i)));
-export function addPlan(state, plan, today) {
+export function addPlan(state, plan) {
   return plan.workouts.reduce((st, w, i) => {
     const id = planWorkoutId(plan, i);
     if (st.workouts.some((x) => x.id === id)) return st;
-    return saveWorkout(st, { id, title: w.title, items: w.items.map(([ex, sets, reps]) => ({ ex, sets, reps })) }, today);
+    return saveWorkout(st, { id, title: w.title, days: w.days ?? [],
+      items: w.items.map(([ex, sets, reps]) => ({ ex, sets, reps })) });
   }, state);
 }
 
 export const saveCustom = (state, ex) => ({ ...state, customs: upsert(state.customs, ex) });
-export function removeCustom(state, id, today) {
+export function removeCustom(state, id) {
   const next = { ...state, customs: without(state.customs, id) };
   return next.workouts.filter((w) => w.items.some((i) => i.ex === id))
-    .reduce((st, w) => saveWorkout(st, { ...w, items: w.items.filter((i) => i.ex !== id) }, today), next);
+    .reduce((st, w) => saveWorkout(st, { ...w, items: w.items.filter((i) => i.ex !== id) }), next);
 }
 
 // ---- Sequência e recuperação ----
@@ -190,7 +283,7 @@ export function recovery(state, today) {
 
 export function toggleRecovery(state, today) {
   if (!recovery(state, today)) return state;
-  return toggleEntry(state, recoveryKey(shiftDay(today, -1)), { xp: RECOVERY_XP, attr: 'DIS', on: today });
+  return toggleEntry(state, recoveryKey(shiftDay(today, -1)), { xp: RECOVERY_XP, attr: 'DIS', on: today, title: 'Recuperação' });
 }
 
 // ---- Resumo ----

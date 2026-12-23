@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-rank="E">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sistema do Caçador</title>
 <meta name="description" content="Treinos e afazeres de casa como missões de RPG.">
-<meta name="theme-color" content="#050a18">
+<meta name="theme-color" content="#060a16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Caçador">
@@ -17,14 +17,11 @@
 </head>
 <body>
 <main id="view"></main>
-<nav id="tabs" aria-label="Seções">
-  <button data-tab="missoes">Missões</button>
-  <button data-tab="treinos">Treinos</button>
-  <button data-tab="masmorras">Masmorras</button>
-  <button data-tab="status">Status</button>
-</nav>
+<div id="timer" hidden></div>
+<nav id="tabs" aria-label="Seções"></nav>
+<div id="toast" role="status"></div>
 <dialog id="form"></dialog>
-<dialog id="system" aria-live="assertive"></dialog>
+<dialog id="system"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
 <script type="module" src="js/app.js"></script>
 </body>
